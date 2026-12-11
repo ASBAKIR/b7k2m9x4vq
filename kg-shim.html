@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>KELGAMES — oyun kabuğu</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  #g { display: block; width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+<!--
+  KELGAMES oyun kabuğu (shim)
+  ------------------------------------------------------------------
+  Oyunlar GitHub Pages'te (acucore-1329.github.io) durur, arayüz ise
+  kelgames.surge.sh üzerinde. İki adres farklı kaynak (origin) olduğu
+  için arayüz oyunun belgesine erişemez; dokunmatik kumandanın tuş ve
+  fare olayları oyuna ulaşmaz.
+
+  Bu dosya oyunla AYNI kaynakta çalışır: arayüz tuş/fare olaylarını
+  postMessage ile buraya yollar, buradaki betik olayları iç iframe'e
+  (oyuna) gerçek DOM olayı olarak gönderir.
+
+  Kullanım: kg-shim.html?g=<oyun adresi>
+  Mesaj biçimi: { kg: 1, kind: 'key'|'mouse', ... }
+  ------------------------------------------------------------------
+-->
+<iframe id="g" title="Oyun" allow="fullscreen; autoplay; gamepad; clipboard-write" allowfullscreen></iframe>
+<script>
+(function () {
+  'use strict';
+
+  var f = document.getElementById('g');
+  var q = new URLSearchParams(location.search);
+  var src = q.get('g') || '';
+  if (src) f.src = src;
+
+  function docOf() {
+    try { return (f.contentWindow && f.contentWindow.document) || null; } catch (e) { return null; }
+  }
+
+  function fireKey(d) {
+    var w, doc;
+    try { w = f.contentWindow; doc = w.document; } catch (e) { return; }
+    if (!doc) return;
+
+    var target = doc.activeElement || doc.body || doc;
+    var ev;
+    try {
+      ev = new w.KeyboardEvent(d.type, {
+        key: d.key, code: d.code,
+        bubbles: true, cancelable: true, composed: true, view: w
+      });
+    } catch (e) {
+      try {
+        ev = doc.createEvent('Event');
+        ev.initEvent(d.type, true, true);
+      } catch (e2) { return; }
+    }
+    try {
+      Object.defineProperty(ev, 'keyCode', { get: function () { return d.kc; } });
+      Object.defineProperty(ev, 'which', { get: function () { return d.kc; } });
+      Object.defineProperty(ev, 'charCode', { get: function () { return d.type === 'keypress' ? d.kc : 0; } });
+    } catch (e) {}
+    try { target.dispatchEvent(ev); } catch (e) {}
+  }
+
+  function fireMouse(d) {
+    var w, doc;
+    try { w = f.contentWindow; doc = w.document; } catch (e) { return; }
+    if (!doc) return;
+
+    var x = d.x || 0, y = d.y || 0;
+    var target = null;
+    try { target = doc.elementFromPoint(x, y); } catch (e) {}
+    if (!target) target = doc.activeElement || doc.body || doc.documentElement;
+
+    var ev;
+    try {
+      ev = new w.MouseEvent(d.type, {
+        bubbles: true, cancelable: true, composed: true, view: w,
+        clientX: x, clientY: y, screenX: x, screenY: y,
+        button: d.button || 0, buttons: d.buttons || 0,
+        detail: d.detail == null ? (d.type === 'mousemove' ? 0 : 1) : d.detail
+      });
+    } catch (e) {
+      try {
+        ev = doc.createEvent('MouseEvents');
+        ev.initMouseEvent(d.type, true, true, w, 1, x, y, x, y, false, false, false, false, d.button || 0, null);
+      } catch (e2) { return; }
+    }
+    try { target.dispatchEvent(ev); } catch (e) {}
+  }
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.kg !== 1) return;
+    if (d.kind === 'key') fireKey(d);
+    else if (d.kind === 'mouse') fireMouse(d);
+  });
+
+  /* oyun hazır olunca arayüze haber ver */
+  f.addEventListener('load', function () {
+    try { parent.postMessage({ kg: 1, kind: 'ready' }, '*'); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
