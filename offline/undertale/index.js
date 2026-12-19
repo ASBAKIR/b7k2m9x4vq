@@ -123,7 +123,12 @@ var Module = {
 Module.setStatus("Downloading...");
 window.onerror = function (event) {
   // TODO: do not warn on ok events like simulating an infinite loop or exitStatus
-  Module.setStatus("Exception thrown, see JavaScript console");
+  var msg = typeof event === "string" ? event : (event && event.message) || "";
+  if (/ResizeObserver loop/i.test(msg)) { // benign browser warning, not a game error
+    return false;
+  }
+  console.error("Game error:", event);
+  Module.setStatus("Exception thrown, see JavaScript console: " + msg);
   spinnerElement.style.display = "none";
   Module.setStatus = function (text) {
     if (text) Module.printErr("[post-exception status] " + text);
