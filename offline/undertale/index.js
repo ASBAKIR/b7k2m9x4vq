@@ -815,14 +815,14 @@ resizeObserver.observe(document.body);
  *  so it's better to disable it.
  */
 if (/Android|iPhone|iPod/i.test(navigator.userAgent)) {
-  bodyElement.className = "scrollingDisabled";
-  canvasElement.classList.add("animatedSizeTransitions");
-  outputContainerElement.hidden = true;
+  if (bodyElement) bodyElement.className = "scrollingDisabled";
+  if (canvasElement) canvasElement.classList.add("animatedSizeTransitions");
+  if (outputContainerElement) outputContainerElement.hidden = true;
 }
 
 window.addEventListener("load", (event) => {
   if ((!window.oprt || !window.oprt.enterFullscreen) && (!window.chrome || !window.chrome.runtime || !window.chrome.runtime.sendMessage)) {
-    quitButton.hidden = true;
+    if (quitButton) quitButton.hidden = true;
   }
 });
 
